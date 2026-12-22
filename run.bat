@@ -1,28 +1,27 @@
 @echo off
+setlocal
 chcp 65001 >nul
+cd /d "%~dp0" || goto fail
 
-set REPO_DIR=%~dp0
+if exist "dist\birthday_app.exe" (
+    start "" "dist\birthday_app.exe" || goto fail
+    exit /b 0
+)
 
-where git >nul 2>nul
+set "PY=.venv\Scripts\python.exe"
+if exist "%PY%" goto check
+python -m venv .venv || py -3 -m venv .venv || goto fail
+
+:check
+"%PY%" -c "import customtkinter, openpyxl, defusedxml; from PIL import Image, ImageDraw, ImageFont, ImageTk" 2>nul
 if errorlevel 1 (
-    echo ❌ Git не найден. Установите Git: https://git-scm.com/download/win
-    pause
-    exit /b
+    echo Установка зависимостей...
+    "%PY%" -m pip install -r requirements.txt || goto fail
 )
+"%PY%" birthday_app.py || goto fail
+exit /b 0
 
-cd /d "%REPO_DIR%"
-
-if not exist ".git" (
-    echo 📥 Клонирование репозитория...
-    git clone https://github.com/Hashmaster82/birthdaycard.git "%REPO_DIR%"
-) else (
-    echo 🔄 Обновление репозитория...
-    git pull origin master
-)
-
-echo 🚀 Запуск программы...
-if exist "%REPO_DIR%dist\birthday_app.exe" (
-    start "" "%REPO_DIR%dist\birthday_app.exe"
-) else (
-    python "%REPO_DIR%birthday_app.py"
-)
+:fail
+echo Не удалось запустить программу. Подробности выше.
+pause
+exit /b 1
